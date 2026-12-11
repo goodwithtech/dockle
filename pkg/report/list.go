@@ -39,7 +39,9 @@ func (lw ListWriter) Write(assessMap types.AssessmentMap) (abend bool, err error
 			continue
 		}
 		assess := assessMap[ass.Code]
-		lw.showTargetResult(assess.Code, assess.Level, assess.Assessments)
+		if err := lw.showTargetResult(assess.Code, assess.Level, assess.Assessments); err != nil {
+			return false, err
+		}
 		if assess.Level >= config.Conf.ExitLevel {
 			abend = true
 		}
@@ -47,26 +49,33 @@ func (lw ListWriter) Write(assessMap types.AssessmentMap) (abend bool, err error
 	return abend, nil
 }
 
-func (lw ListWriter) showTargetResult(code string, level int, assessments []*types.Assessment) {
-	lw.showTitleLine(code, level)
+func (lw ListWriter) showTargetResult(code string, level int, assessments []*types.Assessment) error {
+	if err := lw.showTitleLine(code, level); err != nil {
+		return err
+	}
 	if level > types.IgnoreLevel {
 		for _, assessment := range assessments {
-			lw.showDescription(assessment)
+			if err := lw.showDescription(assessment); err != nil {
+				return err
+			}
 		}
 	}
+	return nil
 }
 
-func (lw ListWriter) showTitleLine(code string, level int) {
+func (lw ListWriter) showTitleLine(code string, level int) error {
 	if lw.NoColor {
-		fmt.Fprint(lw.Output, AlertLabels[level], TAB, "-", SPACE, code, COLON, SPACE, types.TitleMap[code], NEWLINE)
-		return
+		_, err := fmt.Fprint(lw.Output, AlertLabels[level], TAB, "-", SPACE, code, COLON, SPACE, types.TitleMap[code], NEWLINE)
+		return err
 	}
 	cyan := color.Cyan
-	fmt.Fprint(lw.Output, colorizeAlert(level), TAB, "-", SPACE, cyan.Add(code), COLON, SPACE, types.TitleMap[code], NEWLINE)
+	_, err := fmt.Fprint(lw.Output, colorizeAlert(level), TAB, "-", SPACE, cyan.Add(code), COLON, SPACE, types.TitleMap[code], NEWLINE)
+	return err
 }
 
-func (lw ListWriter) showDescription(assessment *types.Assessment) {
-	fmt.Fprint(lw.Output, TAB, LISTMARK, SPACE, assessment.Desc, NEWLINE)
+func (lw ListWriter) showDescription(assessment *types.Assessment) error {
+	_, err := fmt.Fprint(lw.Output, TAB, LISTMARK, SPACE, assessment.Desc, NEWLINE)
+	return err
 }
 
 func colorizeAlert(alertLevel int) string {
