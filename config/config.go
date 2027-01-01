@@ -63,6 +63,7 @@ func getIgnoreCheckpointMap(ignoreRules []string) map[string]struct{} {
 		// dockle must work even if there isn't ignore file
 		return ignoreCheckpointMap
 	}
+	defer f.Close()
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
 		line := scanner.Text()
